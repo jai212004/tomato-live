@@ -14,7 +14,7 @@ public class User {
     private String password;
     private Role role;
 
-    public User(Role role, String password, String email, String name) {
+    public User(String name , String email , String password , Role role) {
         this.role = role;
         this.password = password;
         this.email = email;
