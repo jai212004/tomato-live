@@ -7,10 +7,37 @@ import org.springframework.data.mongodb.core.mapping.Document;
 @Document("users")
 public class User {
     @Id
-    String id;
-    String name;
+    private String id;
+    private String name;
     @Indexed(unique = true)
-    String email;
-    String password;
-    Role role;
+    private String email;
+    private String password;
+    private Role role;
+
+    public User(Role role, String password, String email, String name) {
+        this.role = role;
+        this.password = password;
+        this.email = email;
+        this.name = name;
+    }
+
+    public Role getRole() {
+        return role;
+    }
+
+    public String getPassword() {
+        return password;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public String getId() {
+        return id;
+    }
 }
