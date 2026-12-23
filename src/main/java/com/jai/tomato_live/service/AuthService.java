@@ -3,6 +3,7 @@ package com.jai.tomato_live.service;
 import com.jai.tomato_live.dto.SignupRequest;
 import com.jai.tomato_live.dto.UserResponse;
 import com.jai.tomato_live.model.Role;
+import com.jai.tomato_live.model.User;
 import com.jai.tomato_live.repository.UserRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -22,7 +23,9 @@ public class AuthService {
             throw new IllegalArgumentException("cannot signup as an admin");
         }
         if (userRepository.findByEmail(request.email()).isPresent()){
-            throw new IllegalArgumentException("email is already in use");
+            throw new IllegalStateException("email is already in use");
         }
+        User user = new User(request.name() , request.email() , passwordEncoder.encode(request.password()) , request.role());
+        User saved = userRepository.save(user);
     }
 }
