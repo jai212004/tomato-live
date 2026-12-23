@@ -21,5 +21,8 @@ public class AuthService {
         if (request.role().equals(Role.ADMIN)){
             throw new IllegalArgumentException("cannot signup as an admin");
         }
+        if (userRepository.findByEmail(request.email()).isPresent()){
+            throw new IllegalArgumentException("email is already in use");
+        }
     }
 }
