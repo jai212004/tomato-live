@@ -27,5 +27,6 @@ public class AuthService {
         }
         User user = new User(request.name() , request.email() , passwordEncoder.encode(request.password()) , request.role());
         User saved = userRepository.save(user);
+        return new UserResponse(saved.getId() , saved.getName() , saved.getEmail(), saved.getRole());
     }
 }
