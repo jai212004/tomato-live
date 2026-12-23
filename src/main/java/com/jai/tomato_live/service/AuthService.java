@@ -41,7 +41,7 @@ public class AuthService {
                 .orElseThrow(() -> new BadCredentialsException("invalid email or password"));
 
         if(!passwordEncoder.matches(request.password(), user.getPassword())){
-            throw new BadCredentialsException("invalid user or password");
+            throw new BadCredentialsException("invalid email or password");
         }
 
         return new LoginResponse(jwtService.generateToken(user));
