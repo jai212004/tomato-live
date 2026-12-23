@@ -1,6 +1,7 @@
 package com.jai.tomato_live.security;
 
 import com.jai.tomato_live.model.User;
+import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
@@ -26,5 +27,13 @@ public class JwtService {
                 .expiration(new Date(System.currentTimeMillis() + 24*60*60*1000L))
                 .signWith(key)
                 .compact();
+    }
+
+    public Claims parseToken(String token){
+        return Jwts.parser()
+                .verifyWith(key)
+                .build()
+                .parseSignedClaims(token)
+                .getPayload();
     }
 }
