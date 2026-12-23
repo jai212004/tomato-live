@@ -1,9 +1,11 @@
 package com.jai.tomato_live.controller;
 
+import com.jai.tomato_live.dto.SignupRequest;
+import com.jai.tomato_live.dto.UserResponse;
 import com.jai.tomato_live.service.AuthService;
-import org.springframework.stereotype.Controller;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -12,5 +14,11 @@ public class AuthController {
 
     public AuthController(AuthService authService) {
         this.authService = authService;
+    }
+
+    @PostMapping("/signup")
+    @ResponseStatus(HttpStatus.CREATED)
+    public UserResponse signup(@Valid @RequestBody SignupRequest request){
+        return authService.signup(request);
     }
 }
