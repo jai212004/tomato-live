@@ -42,7 +42,7 @@ public class JwtFilter extends OncePerRequestFilter {
         UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
                 userId,
                 null,
-                List.of(new SimpleGrantedAuthority("Role_" + role))
+                List.of(new SimpleGrantedAuthority("ROLE_" + role))
         );
         filterChain.doFilter(request , response);
     }
