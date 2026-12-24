@@ -24,6 +24,7 @@ public class JwtFilter extends OncePerRequestFilter {
             filterChain.doFilter(request , response);
             return;
         }
+        String token = header.substring(7);
         filterChain.doFilter(request , response);
     }
 }
