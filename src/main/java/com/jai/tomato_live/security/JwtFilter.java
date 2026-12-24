@@ -1,5 +1,7 @@
 package com.jai.tomato_live.security;
 
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -25,6 +27,13 @@ public class JwtFilter extends OncePerRequestFilter {
             return;
         }
         String token = header.substring(7);
+        Claims claims;
+        try{
+            claims = jwtService.parseToken(token);
+        }catch (JwtException | IllegalArgumentException e){
+            filterChain.doFilter(request , response);
+            return;
+        }
         filterChain.doFilter(request , response);
     }
 }
