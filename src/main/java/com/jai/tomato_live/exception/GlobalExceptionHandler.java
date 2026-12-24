@@ -3,6 +3,8 @@ package com.jai.tomato_live.exception;
 import com.jai.tomato_live.dto.ErrorResponse;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -24,5 +26,13 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
         public ResponseEntity<ErrorResponse> handleConflict(IllegalStateException e) {
             ErrorResponse body = new ErrorResponse(409, "Conflict", e.getMessage());
             return ResponseEntity.status(409).body(body);
+        }
+
+        @ExceptionHandler(MethodArgumentNotValidException.class)
+        public ResponseEntity<ErrorResponse> handleValidation(MethodArgumentNotValidException e) {
+            FieldError first = e.getBindingResult().getFieldErrors().get(0);
+            String message = first.getField() + " " + first.getDefaultMessage();
+            ErrorResponse body = new ErrorResponse(400, "Bad Request", message);
+            return ResponseEntity.status(400).body(body);
         }
 }
