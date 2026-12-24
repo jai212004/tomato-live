@@ -20,7 +20,7 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http , JwtFilter jwtFilter) throws Exception{
         http.csrf(csrf -> csrf.disable())
-                .authorizeHttpRequests(auth -> auth.requestMatchers("/api/auth/**").permitAll()
+                .authorizeHttpRequests(auth -> auth.requestMatchers("/api/auth/**" , "/error").permitAll()
                         .anyRequest().authenticated()
                 ).addFilterBefore(jwtFilter , UsernamePasswordAuthenticationFilter.class);
         return http.build();
