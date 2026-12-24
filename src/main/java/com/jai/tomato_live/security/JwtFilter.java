@@ -34,6 +34,8 @@ public class JwtFilter extends OncePerRequestFilter {
             filterChain.doFilter(request , response);
             return;
         }
+        String userId = claims.getSubject();
+        String role = claims.get("role" , String.class);
         filterChain.doFilter(request , response);
     }
 }
