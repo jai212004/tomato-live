@@ -14,4 +14,15 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
             ErrorResponse body = new ErrorResponse(401, "Unauthorized", e.getMessage());
             return ResponseEntity.status(401).body(body);
         }
+        @ExceptionHandler(IllegalArgumentException.class)
+        public ResponseEntity<ErrorResponse> handleBadInput(IllegalArgumentException e) {
+            ErrorResponse body = new ErrorResponse(400, "Bad Request", e.getMessage());
+            return ResponseEntity.status(400).body(body);
+        }
+
+        @ExceptionHandler(IllegalStateException.class)
+        public ResponseEntity<ErrorResponse> handleConflict(IllegalStateException e) {
+            ErrorResponse body = new ErrorResponse(409, "Conflict", e.getMessage());
+            return ResponseEntity.status(409).body(body);
+        }
 }
