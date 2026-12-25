@@ -1,7 +1,11 @@
 package com.jai.tomato_live.service;
 
+import com.jai.tomato_live.dto.CreateOrderRequest;
+import com.jai.tomato_live.model.Order;
 import com.jai.tomato_live.repository.OrderRepository;
 import org.springframework.stereotype.Service;
+
+import java.util.Optional;
 
 @Service
 public class OrderService {
@@ -9,5 +13,8 @@ public class OrderService {
 
     public OrderService(OrderRepository orderRepository) {
         this.orderRepository = orderRepository;
+    }
+    public Order create(CreateOrderRequest request , String customerId , String idempotencyKey){
+        Optional<Order> existing = orderRepository.findByIdempotencyKey(idempotencyKey);
     }
 }
