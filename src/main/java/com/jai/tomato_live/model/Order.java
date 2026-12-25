@@ -22,4 +22,40 @@ public class Order {
         this.idempotencyKey = idempotencyKey;
         this.status = OrderStatus.PLACED;
     }
+
+    public String getId() {
+        return id;
+    }
+
+    public String getCustomerId() {
+        return customerId;
+    }
+
+    public String getRestaurantId() {
+        return restaurantId;
+    }
+
+    public String getRiderId() {
+        return riderId;
+    }
+
+    public OrderStatus getStatus() {
+        return status;
+    }
+
+    public double getTotal() {
+        return total;
+    }
+
+    public String getIdempotencyKey() {
+        return idempotencyKey;
+    }
+
+    public void setStatus(OrderStatus status) {
+        this.status = status;
+    }
+
+    public void setRiderId(String riderId) {
+        this.riderId = riderId;
+    }
 }
