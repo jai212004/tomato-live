@@ -19,5 +19,7 @@ public class OrderService {
         if(existing.isPresent()){
             return existing.get();
         }
+        Order order = new Order(request.restaurantId() , request.total() , customerId , idempotencyKey);
+        return orderRepository.save(order);
     }
 }
