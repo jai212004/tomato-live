@@ -13,5 +13,13 @@ public class Order {
     private String riderId;
     private OrderStatus status;
     private double total;
-    @Indexed(unique = true)private String idempotencyKey
+    @Indexed(unique = true)private String idempotencyKey;
+
+    public Order(String restaurantId , double total , String customerId , String idempotencyKey) {
+        this.restaurantId = restaurantId;
+        this.total = total;
+        this.customerId = customerId;
+        this.idempotencyKey = idempotencyKey;
+        this.status = OrderStatus.PLACED;
+    }
 }
