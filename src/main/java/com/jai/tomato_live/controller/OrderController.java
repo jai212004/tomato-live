@@ -1,8 +1,12 @@
 package com.jai.tomato_live.controller;
 
+import com.jai.tomato_live.dto.CreateOrderRequest;
+import com.jai.tomato_live.model.Order;
 import com.jai.tomato_live.service.OrderService;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/orders")
@@ -11,5 +15,11 @@ public class OrderController {
 
     public OrderController(OrderService orderService) {
         this.orderService = orderService;
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public Order create(@Valid @RequestBody CreateOrderRequest request , @RequestBody("Idempotency-Key") String idempotencyKey , Authentication authentication){
+
     }
 }
