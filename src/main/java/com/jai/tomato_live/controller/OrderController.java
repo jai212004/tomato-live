@@ -19,7 +19,7 @@ public class OrderController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Order create(@Valid @RequestBody CreateOrderRequest request , @RequestBody("Idempotency-Key") String idempotencyKey , Authentication authentication){
+    public Order create(@Valid @RequestBody CreateOrderRequest request , @RequestHeader("Idempotency-Key") String idempotencyKey , Authentication authentication){
 
     }
 }
