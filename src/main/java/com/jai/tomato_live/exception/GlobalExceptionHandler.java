@@ -8,7 +8,9 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-    @RestControllerAdvice
+import java.util.NoSuchElementException;
+
+@RestControllerAdvice
     public class GlobalExceptionHandler {
 
         @ExceptionHandler(BadCredentialsException.class)
@@ -34,5 +36,10 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
             String message = first.getField() + " " + first.getDefaultMessage();
             ErrorResponse body = new ErrorResponse(400, "Bad Request", message);
             return ResponseEntity.status(400).body(body);
+        }
+        @ExceptionHandler(NoSuchElementException.class)
+        public ResponseEntity<ErrorResponse> handleNotFound(NoSuchElementException e){
+            ErrorResponse body = new ErrorResponse(404 , "Not Found" , e.getMessage());
+            return ResponseEntity.status(404).body(body);
         }
 }
