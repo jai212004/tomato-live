@@ -22,4 +22,9 @@ public class OrderController {
     public Order create(@Valid @RequestBody CreateOrderRequest request , @RequestHeader("Idempotency-Key") String idempotencyKey , Authentication authentication){
         return orderService.create(request , authentication.getName() , idempotencyKey);
     }
+
+    @GetMapping("/{id}")
+    public Order getById(@PathVariable String id){
+        return orderService.getById(id);
+    }
 }
