@@ -50,10 +50,11 @@ public class OrderService {
                     order.getStatus() + " to " + next);
         }
         order.setStatus(next);
+        Order saved = orderRepository.save(order);
         if(next == OrderStatus.READY){
             redis.opsForList().leftPush("dispatch:queue" , order.getId());
         }
-        return orderRepository.save(order);
+        return saved;
     }
     private void checkRole(String role , Order order , OrderStatus next) {
         boolean allowed = switch(role){
