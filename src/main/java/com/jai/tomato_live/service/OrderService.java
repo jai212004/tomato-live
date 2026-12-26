@@ -4,6 +4,7 @@ import com.jai.tomato_live.dto.CreateOrderRequest;
 import com.jai.tomato_live.model.Order;
 import com.jai.tomato_live.model.OrderStatus;
 import com.jai.tomato_live.repository.OrderRepository;
+import com.jai.tomato_live.repository.RestaurantRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.NoSuchElementException;
@@ -12,11 +13,17 @@ import java.util.Optional;
 @Service
 public class OrderService {
     private final OrderRepository orderRepository;
+    private final RestaurantRepository restaurantRepository;
 
-    public OrderService(OrderRepository orderRepository) {
+    public OrderService(OrderRepository orderRepository, RestaurantRepository restaurantRepository) {
         this.orderRepository = orderRepository;
+        this.restaurantRepository = restaurantRepository;
     }
     public Order create(CreateOrderRequest request , String customerId , String idempotencyKey){
+        String restaurantId = request.restaurantId();
+        if(!restaurantRepository.existsById(restaurantId)){
+            throw new NoSuchElementException("restaurant not found");
+        }
         Optional<Order> existing = orderRepository.findByIdempotencyKeyAndCustomerId(idempotencyKey , customerId);
         if(existing.isPresent()){
             return existing.get();
@@ -46,8 +53,9 @@ public class OrderService {
             case "ROLE_CUSTOMER" -> order.getStatus().equals(OrderStatus.PLACED) && next == OrderStatus.CANCELLED;
             default -> false;
         };
-        if(!allowed){
+        if(!allowed) {
             throw new org.springframework.security.access.AccessDeniedException("your role cannot set to " + next);
         }
     }
+    private void
 }
