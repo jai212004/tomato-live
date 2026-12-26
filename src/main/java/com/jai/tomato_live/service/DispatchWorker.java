@@ -2,10 +2,15 @@ package com.jai.tomato_live.service;
 
 import com.jai.tomato_live.model.Order;
 import com.jai.tomato_live.model.OrderStatus;
+import com.jai.tomato_live.model.Restaurant;
 import com.jai.tomato_live.repository.OrderRepository;
+import com.jai.tomato_live.repository.RestaurantRepository;
+import org.springframework.data.geo.*;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.domain.geo.GeoReference;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import org.springframework.data.redis.connection.RedisGeoCommands;
 
 import java.util.Optional;
 
@@ -13,10 +18,12 @@ import java.util.Optional;
 public class DispatchWorker {
     private final OrderRepository orderRepository;
     private final StringRedisTemplate stringRedisTemplate;
+    private final RestaurantRepository restaurantRepository;
 
-    public DispatchWorker(OrderRepository orderRepository, StringRedisTemplate stringRedisTemplate) {
+    public DispatchWorker(OrderRepository orderRepository, StringRedisTemplate stringRedisTemplate, RestaurantRepository restaurantRepository) {
         this.orderRepository = orderRepository;
         this.stringRedisTemplate = stringRedisTemplate;
+        this.restaurantRepository = restaurantRepository;
     }
 
     @Scheduled(fixedDelay = 1000)
@@ -30,6 +37,21 @@ public class DispatchWorker {
             return;
         }
         Order order = found.get();
-        System.out.println("dispatching " + order.getId());
+//        System.out.println("dispatching " + order.getId());
+        Restaurant restaurant = restaurantRepository.findById(order.getRestaurantId()).orElse(null);
+        if (restaurant == null){
+            return;
+        }
+        GeoResults<RedisGeoCommands.GeoLocation<String>> nearby = stringRedisTemplate.opsForGeo().search(
+                "riders:geo",
+                GeoReference.fromCoordinate(restaurant.getLng() , restaurant.getLat()),
+                new Distance(5 , Metrics.KILOMETERS),
+
+                RedisGeoCommands.GeoSearchCommandArgs.newGeoSearchArgs().sortAscending().limit(10)
+        );
+        for (GeoResult<RedisGeoCommands.GeoLocation<String>> result : nearby){
+            System.out.println("near: " +
+                    result.getContent().getName());
+        }
     }
 }
