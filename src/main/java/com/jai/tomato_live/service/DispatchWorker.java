@@ -62,11 +62,11 @@ public class DispatchWorker {
             }
             Rider rider = riderRepository.findById(riderId).orElse(null);
             if(rider==null){
-                return;
+                continue;
             }
             int capacity = rider.getCapacity();
-            if(capacity==0){
-                return;
+            if(rider.getActiveOrders()>=rider.getCapacity()){
+                continue;
             }
         }
     }
