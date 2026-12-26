@@ -47,7 +47,7 @@ public class OrderService {
             default -> false;
         };
         if(!allowed){
-            throw new AccessDeniedException("your role cannot set " + next);
+            throw new org.springframework.security.access.AccessDeniedException("your role cannot set to " + next);
         }
     }
 }
