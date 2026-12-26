@@ -23,6 +23,10 @@ public class JwtFilter extends OncePerRequestFilter {
         this.jwtService = jwtService;
     }
 
+   // Bearer "x.y.z" -> x -> authorisation , y -> payload , z -> signature
+    //token ke teen part authorisation , payload -> issued at , expiry at , userid
+    // , signature
+
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
         String header = request.getHeader("Authorization");
