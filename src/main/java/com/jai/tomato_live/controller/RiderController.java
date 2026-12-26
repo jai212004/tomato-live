@@ -40,6 +40,7 @@ public class RiderController {
         return offerService.getPendingOffers(id);
     }
 
+    @ResponseStatus(HttpStatus.NO_CONTENT)
     @PostMapping("/{id}/offers/{offerId}/accept")
     public void acceptOffer(@PathVariable String id , @PathVariable String offerId , Authentication authentication){
         String role = authentication.getAuthorities().iterator().next().getAuthority();
