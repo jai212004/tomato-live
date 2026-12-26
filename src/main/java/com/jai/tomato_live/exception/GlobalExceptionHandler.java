@@ -2,6 +2,7 @@ package com.jai.tomato_live.exception;
 
 import com.jai.tomato_live.dto.ErrorResponse;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -41,5 +42,10 @@ import java.util.NoSuchElementException;
         public ResponseEntity<ErrorResponse> handleNotFound(NoSuchElementException e){
             ErrorResponse body = new ErrorResponse(404 , "Not Found" , e.getMessage());
             return ResponseEntity.status(404).body(body);
+        }
+        @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ErrorResponse> handleaccessenied(AccessDeniedException e){
+            ErrorResponse body = new ErrorResponse(403 , "access denied" , e.getMessage());
+            return ResponseEntity.status(403).body(body);
         }
 }

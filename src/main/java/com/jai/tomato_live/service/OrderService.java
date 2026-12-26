@@ -28,8 +28,9 @@ public class OrderService {
         return orderRepository.findById(id)
                 .orElseThrow(() -> new NoSuchElementException("order not found"));
     }
-    public Order updateStatus(String id , OrderStatus next){
+    public Order updateStatus(String id , OrderStatus next , String role){
         Order order = getById(id);
+        checkRole(role , order , next);
         if(!order.getStatus().canMoveTo(next)){
             throw new IllegalStateException("cannot move from " +
                     order.getStatus() + " to " + next);

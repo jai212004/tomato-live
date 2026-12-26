@@ -31,7 +31,8 @@ public class OrderController {
 
     @PostMapping("/{id}/status")
     public Order updateStatus(@PathVariable String id , @Valid @RequestBody UpdateStatusRequest request , Authentication authentication){
-        System.out.println(authentication);
-        return orderService.updateStatus(id , request.status());
+        //System.out.println(authentication);
+        String role = authentication.getAuthorities().iterator().next().getAuthority();
+        return orderService.updateStatus(id , request.status() , role);
     }
 }
