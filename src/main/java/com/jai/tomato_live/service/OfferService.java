@@ -2,9 +2,7 @@ package com.jai.tomato_live.service;
 
 import com.jai.tomato_live.dto.OfferItem;
 import com.jai.tomato_live.dto.OffersResponse;
-import com.jai.tomato_live.model.Offer;
-import com.jai.tomato_live.model.OfferStatus;
-import com.jai.tomato_live.model.Rider;
+import com.jai.tomato_live.model.*;
 import com.jai.tomato_live.repository.OfferRepository;
 import com.mongodb.client.result.UpdateResult;
 import org.springframework.data.mongodb.core.MongoTemplate;
@@ -59,6 +57,18 @@ public class OfferService {
             mongoTemplate.updateFirst(new Query(Criteria.where("_id").is(riderId))
                     ,new Update().inc("activeOrders" , -1), Rider.class);
             throw new IllegalStateException("offer is no longer available");
+        }
+        Offer offer = offerRepository.findById(offerId).orElseThrow();
+        Query query3 = new Query(Criteria.where("_id").is(offer.getOrderId())
+                .and("status").is(OrderStatus.READY)
+                .and("riderId").is(null)
+        );
+        Update update2 = new Update().set("riderId" , riderId);
+        UpdateResult updateResult1 = mongoTemplate.updateFirst(query3 , update2 , Order.class);
+        if(updateResult1.getModifiedCount()==0){
+            Query query4 = new Query(Criteria.where("_id").is(offer.getRiderId()));
+            Update update4 = new Update().inc("activeOrders" , -1);
+            UpdateResult updateResult2 = mongoTemplate.updateFirst(query4 , update4 , Rider.class);
         }
     }
 }
