@@ -5,6 +5,7 @@ import com.jai.tomato_live.model.Order;
 import com.jai.tomato_live.model.OrderStatus;
 import com.jai.tomato_live.repository.OrderRepository;
 import com.jai.tomato_live.repository.RestaurantRepository;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
@@ -15,10 +16,12 @@ import java.util.Optional;
 public class OrderService {
     private final OrderRepository orderRepository;
     private final RestaurantRepository restaurantRepository;
+    private final StringRedisTemplate redis;
 
-    public OrderService(OrderRepository orderRepository, RestaurantRepository restaurantRepository) {
+    public OrderService(OrderRepository orderRepository, RestaurantRepository restaurantRepository, StringRedisTemplate redis) {
         this.orderRepository = orderRepository;
         this.restaurantRepository = restaurantRepository;
+        this.redis = redis;
     }
     public Order create(CreateOrderRequest request , String customerId , String idempotencyKey , String role){
         if(!role.equals("ROLE_CUSTOMER")){
@@ -41,6 +44,9 @@ public class OrderService {
     }
     public Order updateStatus(String id , OrderStatus next , String role){
         Order order = getById(id);
+        if(next == OrderStatus.READY){
+            redis.opsForList().leftPush("dispatch:queue" , order.getId());
+        }
         checkRole(role , order , next);
         if(!order.getStatus().canMoveTo(next)){
             throw new IllegalStateException("cannot move from " +
