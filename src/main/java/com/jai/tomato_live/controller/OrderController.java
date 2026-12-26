@@ -30,7 +30,8 @@ public class OrderController {
     }
 
     @PostMapping("/{id}/status")
-    public Order updateStatus(@PathVariable String id , @Valid @RequestBody UpdateStatusRequest request){
+    public Order updateStatus(@PathVariable String id , @Valid @RequestBody UpdateStatusRequest request , Authentication authentication){
+        System.out.println(authentication);
         return orderService.updateStatus(id , request.status());
     }
 }
