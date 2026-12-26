@@ -1,10 +1,12 @@
 package com.jai.tomato_live.model;
 
 import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.CompoundIndex;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 @Document("orders")
+@CompoundIndex(name = "customer_key" , def = "{'customerId':1 , 'idempotencyKey':1}" , unique = true)
 public class Order {
     @Id
     private String id;
@@ -13,7 +15,7 @@ public class Order {
     private String riderId;
     private OrderStatus status;
     private double total;
-    @Indexed(unique = true)private String idempotencyKey;
+    private String idempotencyKey;
 
     public Order(String restaurantId , double total , String customerId , String idempotencyKey) {
         this.restaurantId = restaurantId;
