@@ -1,6 +1,7 @@
 package com.jai.tomato_live.controller;
 
 import com.jai.tomato_live.dto.CreateOrderRequest;
+import com.jai.tomato_live.dto.UpdateStatusRequest;
 import com.jai.tomato_live.model.Order;
 import com.jai.tomato_live.service.OrderService;
 import jakarta.validation.Valid;
@@ -26,5 +27,10 @@ public class OrderController {
     @GetMapping("/{id}")
     public Order getById(@PathVariable String id){
         return orderService.getById(id);
+    }
+
+    @PostMapping("/{id}/status")
+    public Order updateStatus(@PathVariable String id , @Valid @RequestBody UpdateStatusRequest request){
+        return orderService.updateStatus(id , request.status());
     }
 }
