@@ -55,6 +55,7 @@ public class DispatchWorker {
 
                 RedisGeoCommands.GeoSearchCommandArgs.newGeoSearchArgs().sortAscending().limit(10)
         );
+        Rider chosen = null;
         for (GeoResult<RedisGeoCommands.GeoLocation<String>> result : nearby){
             String riderId = result.getContent().getName();
             if(!riderService.isOnline(riderId)){
@@ -67,6 +68,8 @@ public class DispatchWorker {
             if(rider.getActiveOrders()>=rider.getCapacity()){
                 continue;
             }
+            chosen = rider;
+            break;
         }
     }
 }
