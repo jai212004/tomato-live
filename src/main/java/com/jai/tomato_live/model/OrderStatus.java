@@ -13,10 +13,10 @@ public enum OrderStatus {
     //placed.canmoveto(ready) false
     public boolean canMoveTo(OrderStatus next){
         return switch (this){
-            case PLACED -> next == ACCEPTED || next == CANCELLED;
-            case ACCEPTED -> next == READY || next == CANCELLED;
-            case READY -> next == PICKED_UP || next == CANCELLED;
-            case PICKED_UP -> next == DELIVERED || next == CANCELLED;
+            case PLACED -> (next == ACCEPTED) || (next == CANCELLED);
+            case ACCEPTED -> (next == READY) || (next == CANCELLED);
+            case READY -> (next == PICKED_UP) || (next == CANCELLED);
+            case PICKED_UP -> (next == DELIVERED);
             case DELIVERED -> false;
             case CANCELLED -> false;
         };
