@@ -44,15 +44,15 @@ public class OrderService {
     }
     public Order updateStatus(String id , OrderStatus next , String role){
         Order order = getById(id);
-        if(next == OrderStatus.READY){
-            redis.opsForList().leftPush("dispatch:queue" , order.getId());
-        }
         checkRole(role , order , next);
         if(!order.getStatus().canMoveTo(next)){
             throw new IllegalStateException("cannot move from " +
                     order.getStatus() + " to " + next);
         }
         order.setStatus(next);
+        if(next == OrderStatus.READY){
+            redis.opsForList().leftPush("dispatch:queue" , order.getId());
+        }
         return orderRepository.save(order);
     }
     private void checkRole(String role , Order order , OrderStatus next) {
