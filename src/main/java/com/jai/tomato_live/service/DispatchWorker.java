@@ -1,9 +1,6 @@
 package com.jai.tomato_live.service;
 
-import com.jai.tomato_live.model.Order;
-import com.jai.tomato_live.model.OrderStatus;
-import com.jai.tomato_live.model.Restaurant;
-import com.jai.tomato_live.model.Rider;
+import com.jai.tomato_live.model.*;
 import com.jai.tomato_live.repository.OrderRepository;
 import com.jai.tomato_live.repository.RestaurantRepository;
 import com.jai.tomato_live.repository.RiderRepository;
@@ -75,5 +72,6 @@ public class DispatchWorker {
             stringRedisTemplate.opsForList().leftPush("dispatch:queue" , orderId);
             return;
         }
+        Offer offer = new Offer(orderId , chosen.getId() , (System.currentTimeMillis()+30_000));
     }
 }
