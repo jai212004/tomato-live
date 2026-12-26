@@ -39,4 +39,13 @@ public class RiderController {
         }
         return offerService.getPendingOffers(id);
     }
+
+    @PostMapping("/{id}/offers/{offerId}/accept")
+    public void acceptOffer(@PathVariable String id , @PathVariable String offerId , Authentication authentication){
+        String role = authentication.getAuthorities().iterator().next().getAuthority();
+        String idOfRider = authentication.getName();
+        if(!role.equals("ROLE_RIDER") || idOfRider.equals(id)){
+            throw new AccessDeniedException("you can only accept your own offers");
+        }
+    }
 }
