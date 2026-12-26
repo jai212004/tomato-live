@@ -4,6 +4,8 @@ import org.springframework.data.geo.Point;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
+import java.sql.Time;
+
 @Service
 public class RiderService {
     private final StringRedisTemplate redis;
@@ -23,7 +25,7 @@ public class RiderService {
             return false;
         }
         long silentTime = System.currentTimeMillis() - Long.parseLong(lasttime);
-        if(silentTime<=60.00){
+        if(silentTime<=60000){
             return true;
         }else{
             return false;
