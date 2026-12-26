@@ -6,7 +6,6 @@ import com.jai.tomato_live.model.OrderStatus;
 import com.jai.tomato_live.repository.OrderRepository;
 import org.springframework.stereotype.Service;
 
-import java.nio.file.AccessDeniedException;
 import java.util.NoSuchElementException;
 import java.util.Optional;
 
@@ -38,7 +37,7 @@ public class OrderService {
         order.setStatus(next);
         return orderRepository.save(order);
     }
-    private void checkRole(String role , Order order , OrderStatus next) throws AccessDeniedException {
+    private void checkRole(String role , Order order , OrderStatus next) {
         boolean allowed = switch(role){
             case "ROLE_ADMIN" -> true;
             case "ROLE_RESTAURANT" -> next == OrderStatus.ACCEPTED || next == OrderStatus.READY || next == OrderStatus.CANCELLED;
