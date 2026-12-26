@@ -16,4 +16,17 @@ public class RiderService {
         redis.opsForGeo().add("riders:geo" , new Point(lng , lat) , riderId);
         redis.opsForValue().set("rider:lastseen:" + riderId , String.valueOf(System.currentTimeMillis()));
     }
+
+    public boolean isOnline(String riderid){
+        String lasttime = redis.opsForValue().get("rider:lastseen:" + riderid);
+        if(lasttime==null){
+            return false;
+        }
+        long silentTime = System.currentTimeMillis() - Long.parseLong(lasttime);
+        if(silentTime<=60.00){
+            return true;
+        }else{
+            return false;
+        }
+    }
 }

@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/riders")
 public class RiderController {
-    private RiderService riderService;
+    private final RiderService riderService;
 
     public RiderController(RiderService riderService) {
         this.riderService = riderService;
