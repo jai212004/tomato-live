@@ -8,4 +8,5 @@ import java.util.List;
 
 public interface OfferRepository extends MongoRepository<Offer, String> {
     List<Offer> findByRiderIdAndStatus(String riderId , OfferStatus status);
+    List<Offer> findByStatusAndExpiresAtLessThan(OfferStatus status , long now);
 }
