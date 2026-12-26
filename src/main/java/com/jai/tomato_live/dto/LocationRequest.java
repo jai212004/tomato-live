@@ -1,4 +1,6 @@
 package com.jai.tomato_live.dto;
 
-public class LocationRequest {
+import jakarta.validation.constraints.NotNull;
+
+public record LocationRequest(@NotNull Double lat , @NotNull Double lng) {
 }
