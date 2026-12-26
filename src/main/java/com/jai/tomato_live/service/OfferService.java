@@ -56,6 +56,8 @@ public class OfferService {
         Update update = new Update().set("status" , OfferStatus.ACCEPTED);
         UpdateResult result = mongoTemplate.updateFirst(query , update , Offer.class);
         if(result.getModifiedCount()==0){
+            mongoTemplate.updateFirst(new Query(Criteria.where("_id").is(riderId))
+                    ,new Update().inc("activeOrders" , -1), Rider.class);
             throw new IllegalStateException("offer is no longer available");
         }
     }
