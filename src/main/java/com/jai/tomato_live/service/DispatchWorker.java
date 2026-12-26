@@ -52,8 +52,10 @@ public class DispatchWorker {
                 RedisGeoCommands.GeoSearchCommandArgs.newGeoSearchArgs().sortAscending().limit(10)
         );
         for (GeoResult<RedisGeoCommands.GeoLocation<String>> result : nearby){
-            System.out.println("near: " +
-                    result.getContent().getName());
+            String riderId = result.getContent().getName();
+            if(!riderService.isOnline(riderId)){
+                continue;
+            }
         }
     }
 }
