@@ -64,7 +64,6 @@ public class DispatchWorker {
             if(rider==null){
                 continue;
             }
-            int capacity = rider.getCapacity();
             if(rider.getActiveOrders()>=rider.getCapacity()){
                 continue;
             }
