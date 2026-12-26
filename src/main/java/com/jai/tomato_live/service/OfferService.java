@@ -4,9 +4,11 @@ import com.jai.tomato_live.dto.OfferItem;
 import com.jai.tomato_live.dto.OffersResponse;
 import com.jai.tomato_live.model.Offer;
 import com.jai.tomato_live.model.OfferStatus;
+import com.jai.tomato_live.model.Rider;
 import com.jai.tomato_live.repository.OfferRepository;
 import com.mongodb.client.result.UpdateResult;
 import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.aggregation.ComparisonOperators;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
@@ -14,7 +16,6 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Queue;
 
 @Service
 public class OfferService {
@@ -40,6 +41,13 @@ public class OfferService {
     }
     public void accept(String offerId , String riderId){
         long now = System.currentTimeMillis();
+        Query query0 = new Query(Criteria.where("_id").is(riderId)
+                .andOperator(Criteria.expr(ComparisonOperators.valueOf("activeOrders").lessThan("capacity"))));
+        Update riderUpdate = new Update().inc("activeOrders" , 1);
+        UpdateResult updateResult = mongoTemplate.updateFirst(query0 , riderUpdate , Rider.class);
+        if(updateResult.getModifiedCount()==0){
+            throw new IllegalStateException("no free capacity");
+        }
         Query query = new Query(Criteria.where("_id").is(offerId)
                 .and("riderId").is(riderId)
                 .and("status").is(OfferStatus.PENDING)
