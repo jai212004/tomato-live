@@ -1,6 +1,8 @@
 package com.jai.tomato_live.controller;
 
 import com.jai.tomato_live.dto.LocationRequest;
+import com.jai.tomato_live.dto.OffersResponse;
+import com.jai.tomato_live.service.OfferService;
 import com.jai.tomato_live.service.RiderService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -12,9 +14,11 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/riders")
 public class RiderController {
     private final RiderService riderService;
+    private final OfferService offerService;
 
-    public RiderController(RiderService riderService) {
+    public RiderController(RiderService riderService, OfferService offerService) {
         this.riderService = riderService;
+        this.offerService = offerService;
     }
 
     @PostMapping("/{id}/location")
@@ -25,5 +29,14 @@ public class RiderController {
             throw new AccessDeniedException("you can only update your own location");
         }
         riderService.updateLocation(id , request.lat() , request.lng());
+    }
+
+    @GetMapping("/{id}/offers")
+    public OffersResponse getOffers(@PathVariable String id , Authentication authentication){
+        String role = authentication.getAuthorities().iterator().next().getAuthority();
+        if(!role.equals("ROLE_RIDER") || !authentication.getName().equals(id)){
+            throw new AccessDeniedException("you dont have permission to view offers");
+        }
+        return offerService.getPendingOffers(id);
     }
 }
