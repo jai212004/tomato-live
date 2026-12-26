@@ -1,6 +1,7 @@
 package com.jai.tomato_live.service;
 
 import com.jai.tomato_live.model.*;
+import com.jai.tomato_live.repository.OfferRepository;
 import com.jai.tomato_live.repository.OrderRepository;
 import com.jai.tomato_live.repository.RestaurantRepository;
 import com.jai.tomato_live.repository.RiderRepository;
@@ -20,13 +21,15 @@ public class DispatchWorker {
     private final RestaurantRepository restaurantRepository;
     private final RiderService riderService;
     private final RiderRepository riderRepository;
+    private final OfferRepository offerRepository;
 
-    public DispatchWorker(OrderRepository orderRepository, StringRedisTemplate stringRedisTemplate, RestaurantRepository restaurantRepository , RiderService riderService, RiderRepository riderRepository) {
+    public DispatchWorker(OrderRepository orderRepository, StringRedisTemplate stringRedisTemplate, RestaurantRepository restaurantRepository , RiderService riderService, RiderRepository riderRepository, OfferRepository offerRepository) {
         this.orderRepository = orderRepository;
         this.stringRedisTemplate = stringRedisTemplate;
         this.restaurantRepository = restaurantRepository;
         this.riderService = riderService;
         this.riderRepository = riderRepository;
+        this.offerRepository = offerRepository;
     }
 
     @Scheduled(fixedDelay = 1000)
@@ -73,5 +76,6 @@ public class DispatchWorker {
             return;
         }
         Offer offer = new Offer(orderId , chosen.getId() , (System.currentTimeMillis()+30_000));
+        offerRepository.save(offer);
     }
 }
