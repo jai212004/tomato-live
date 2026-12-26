@@ -3,8 +3,10 @@ package com.jai.tomato_live.service;
 import com.jai.tomato_live.model.Order;
 import com.jai.tomato_live.model.OrderStatus;
 import com.jai.tomato_live.model.Restaurant;
+import com.jai.tomato_live.model.Rider;
 import com.jai.tomato_live.repository.OrderRepository;
 import com.jai.tomato_live.repository.RestaurantRepository;
+import com.jai.tomato_live.repository.RiderRepository;
 import org.springframework.data.geo.*;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.domain.geo.GeoReference;
@@ -20,12 +22,14 @@ public class DispatchWorker {
     private final StringRedisTemplate stringRedisTemplate;
     private final RestaurantRepository restaurantRepository;
     private final RiderService riderService;
+    private final RiderRepository riderRepository;
 
-    public DispatchWorker(OrderRepository orderRepository, StringRedisTemplate stringRedisTemplate, RestaurantRepository restaurantRepository , RiderService riderService) {
+    public DispatchWorker(OrderRepository orderRepository, StringRedisTemplate stringRedisTemplate, RestaurantRepository restaurantRepository , RiderService riderService, RiderRepository riderRepository) {
         this.orderRepository = orderRepository;
         this.stringRedisTemplate = stringRedisTemplate;
         this.restaurantRepository = restaurantRepository;
         this.riderService = riderService;
+        this.riderRepository = riderRepository;
     }
 
     @Scheduled(fixedDelay = 1000)
@@ -55,6 +59,14 @@ public class DispatchWorker {
             String riderId = result.getContent().getName();
             if(!riderService.isOnline(riderId)){
                 continue;
+            }
+            Rider rider = riderRepository.findById(riderId).orElse(null);
+            if(rider==null){
+                return;
+            }
+            int capacity = rider.getCapacity();
+            if(capacity==0){
+                return;
             }
         }
     }
