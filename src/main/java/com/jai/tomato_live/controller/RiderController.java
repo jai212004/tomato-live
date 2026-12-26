@@ -20,5 +20,6 @@ public class RiderController {
         if(!role.equals("ROLE_RIDER") || !authentication.getName().equals(id)){
             throw new AccessDeniedException("you can only update your own location");
         }
+        riderService.updateLocation(id , request.lat() , request.lng());
     }
 }
