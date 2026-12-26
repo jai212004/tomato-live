@@ -71,6 +71,7 @@ public class OfferService {
             UpdateResult updateResult2 = mongoTemplate.updateFirst(query4 , update4 , Rider.class);
             Query query5 = new Query(Criteria.where("_id").is(offer.getId()));
             Update update5 = new Update().set("status" , OfferStatus.EXPIRED);
+            UpdateResult updateResult3 = mongoTemplate.updateFirst(query5 , update5 , Offer.class);
             throw new IllegalStateException("order is no longer available");
         }
     }
