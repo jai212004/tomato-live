@@ -17,7 +17,7 @@ public class OrderService {
         this.orderRepository = orderRepository;
     }
     public Order create(CreateOrderRequest request , String customerId , String idempotencyKey){
-        Optional<Order> existing = orderRepository.findByIdempotencyKey(idempotencyKey , customerId);
+        Optional<Order> existing = orderRepository.findByIdempotencyKeyAndCustomerId(idempotencyKey , customerId);
         if(existing.isPresent()){
             return existing.get();
         }
