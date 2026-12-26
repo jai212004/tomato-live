@@ -5,6 +5,7 @@ import com.jai.tomato_live.model.Order;
 import com.jai.tomato_live.model.OrderStatus;
 import com.jai.tomato_live.repository.OrderRepository;
 import com.jai.tomato_live.repository.RestaurantRepository;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
 import java.util.NoSuchElementException;
@@ -19,7 +20,10 @@ public class OrderService {
         this.orderRepository = orderRepository;
         this.restaurantRepository = restaurantRepository;
     }
-    public Order create(CreateOrderRequest request , String customerId , String idempotencyKey){
+    public Order create(CreateOrderRequest request , String customerId , String idempotencyKey , String role){
+        if(!role.equals("ROLE_CUSTOMER")){
+            throw new AccessDeniedException("Only customers can place orders");
+        }
         String restaurantId = request.restaurantId();
         if(!restaurantRepository.existsById(restaurantId)){
             throw new NoSuchElementException("restaurant not found");

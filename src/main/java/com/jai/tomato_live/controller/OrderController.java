@@ -21,7 +21,8 @@ public class OrderController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public Order create(@Valid @RequestBody CreateOrderRequest request , @RequestHeader("Idempotency-Key") String idempotencyKey , Authentication authentication){
-        return orderService.create(request , authentication.getName() , idempotencyKey);
+        String role = authentication.getAuthorities().iterator().next().getAuthority();
+        return orderService.create(request , authentication.getName() , idempotencyKey , role);
     }
 
     @GetMapping("/{id}")
