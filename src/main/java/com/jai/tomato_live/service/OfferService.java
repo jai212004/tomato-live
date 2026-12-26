@@ -46,29 +46,32 @@ public class OfferService {
         if(updateResult.getModifiedCount()==0){
             throw new IllegalStateException("no free capacity");
         }
-        Query query = new Query(Criteria.where("_id").is(offerId)
+        Query query1 = new Query(Criteria.where("_id").is(offerId)
                 .and("riderId").is(riderId)
                 .and("status").is(OfferStatus.PENDING)
                 .and("expiresAt").gt(now)
         );
         Update update = new Update().set("status" , OfferStatus.ACCEPTED);
-        UpdateResult result = mongoTemplate.updateFirst(query , update , Offer.class);
+        UpdateResult result = mongoTemplate.updateFirst(query1 , update , Offer.class);
         if(result.getModifiedCount()==0){
             mongoTemplate.updateFirst(new Query(Criteria.where("_id").is(riderId))
                     ,new Update().inc("activeOrders" , -1), Rider.class);
             throw new IllegalStateException("offer is no longer available");
         }
         Offer offer = offerRepository.findById(offerId).orElseThrow();
-        Query query3 = new Query(Criteria.where("_id").is(offer.getOrderId())
+        Query query2 = new Query(Criteria.where("_id").is(offer.getOrderId())
                 .and("status").is(OrderStatus.READY)
                 .and("riderId").is(null)
         );
         Update update2 = new Update().set("riderId" , riderId);
-        UpdateResult updateResult1 = mongoTemplate.updateFirst(query3 , update2 , Order.class);
+        UpdateResult updateResult1 = mongoTemplate.updateFirst(query2 , update2 , Order.class);
         if(updateResult1.getModifiedCount()==0){
             Query query4 = new Query(Criteria.where("_id").is(offer.getRiderId()));
             Update update4 = new Update().inc("activeOrders" , -1);
             UpdateResult updateResult2 = mongoTemplate.updateFirst(query4 , update4 , Rider.class);
+            Query query5 = new Query(Criteria.where("_id").is(offer.getId()));
+            Update update5 = new Update().set("status" , OfferStatus.EXPIRED);
+            throw new IllegalStateException("order is no longer available");
         }
     }
 }
