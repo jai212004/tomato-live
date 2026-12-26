@@ -13,6 +13,10 @@ import org.springframework.web.bind.annotation.*;
 public class RiderController {
     private RiderService riderService;
 
+    public RiderController(RiderService riderService) {
+        this.riderService = riderService;
+    }
+
     @PostMapping("/{id}/location")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void updateLocation(@PathVariable String id , @Valid @RequestBody LocationRequest request , Authentication authentication){
