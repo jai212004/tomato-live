@@ -71,5 +71,9 @@ public class DispatchWorker {
             chosen = rider;
             break;
         }
+        if(chosen==null){
+            stringRedisTemplate.opsForList().leftPush("dispatch:queue" , orderId);
+            return;
+        }
     }
 }
