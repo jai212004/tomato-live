@@ -25,7 +25,7 @@ public class DispatchWorker {
         this.orderRepository = orderRepository;
         this.stringRedisTemplate = stringRedisTemplate;
         this.restaurantRepository = restaurantRepository;
-        this.riderService = riderService1;
+        this.riderService = riderService;
     }
 
     @Scheduled(fixedDelay = 1000)
