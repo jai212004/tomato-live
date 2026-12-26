@@ -21,7 +21,7 @@ public class DispatchWorker {
     private final RestaurantRepository restaurantRepository;
     private final RiderService riderService;
 
-    public DispatchWorker(OrderRepository orderRepository, StringRedisTemplate stringRedisTemplate, RestaurantRepository restaurantRepository , RiderService riderService, RiderService riderService1) {
+    public DispatchWorker(OrderRepository orderRepository, StringRedisTemplate stringRedisTemplate, RestaurantRepository restaurantRepository , RiderService riderService) {
         this.orderRepository = orderRepository;
         this.stringRedisTemplate = stringRedisTemplate;
         this.restaurantRepository = restaurantRepository;
