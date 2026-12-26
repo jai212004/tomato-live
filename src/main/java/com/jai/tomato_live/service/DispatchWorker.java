@@ -19,11 +19,13 @@ public class DispatchWorker {
     private final OrderRepository orderRepository;
     private final StringRedisTemplate stringRedisTemplate;
     private final RestaurantRepository restaurantRepository;
+    private final RiderService riderService;
 
-    public DispatchWorker(OrderRepository orderRepository, StringRedisTemplate stringRedisTemplate, RestaurantRepository restaurantRepository) {
+    public DispatchWorker(OrderRepository orderRepository, StringRedisTemplate stringRedisTemplate, RestaurantRepository restaurantRepository , RiderService riderService, RiderService riderService1) {
         this.orderRepository = orderRepository;
         this.stringRedisTemplate = stringRedisTemplate;
         this.restaurantRepository = restaurantRepository;
+        this.riderService = riderService1;
     }
 
     @Scheduled(fixedDelay = 1000)
