@@ -1,7 +1,9 @@
 package com.jai.tomato_live.service;
 
+import com.jai.tomato_live.dto.ActorToken;
 import com.jai.tomato_live.dto.EvalActorsRequest;
 import com.jai.tomato_live.dto.EvalActorsResponse;
+import com.jai.tomato_live.dto.RiderToken;
 import com.jai.tomato_live.model.Role;
 import com.jai.tomato_live.model.User;
 import com.jai.tomato_live.repository.RestaurantRepository;
@@ -11,6 +13,8 @@ import com.jai.tomato_live.security.JwtService;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -32,7 +36,23 @@ public class EvalService {
     }
 
     public EvalActorsResponse createActors(EvalActorsRequest request){
-        String ecoded = passwordEncoder.encode(UUID.randomUUID().toString());
+        String encoded = passwordEncoder.encode(UUID.randomUUID().toString());
+        List<RiderToken> riders = new ArrayList<>();
+        for (int i = 0 ; i < request.riders() ; i++){
+            User user = createUser(Role.RIDER , encoded);
+            riders.add(new RiderToken(user.getId() , jwtService.generateToken(user), request.riderCapacity()));
+        }
+        List<ActorToken> customers = new ArrayList<>();
+        for (int i = 0 ; i < request.customers() ; i++){
+            User user = createUser(Role.CUSTOMER , encoded);
+            customers.add(new ActorToken(user.getId() , jwtService.generateToken(user)));
+        }
+        List<ActorToken> restaurants = new ArrayList<>();
+        for (int i = 0 ; i < request.restaurants() ; i++){
+            User user = createUser(Role.RESTAURANT , encoded);
+            restaurants.add(new ActorToken(user.getId(), jwtService.generateToken(user)));
+        }
+        return new EvalActorsResponse(riders , restaurants , customers);
     }
 
     private User createUser(Role role , String encodedPassword){
