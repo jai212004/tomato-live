@@ -31,7 +31,7 @@
 1. Customer: `POST /api/orders` with `Idempotency-Key`. Same key from the same customer returns the same order (unique compound index on customerId + idempotencyKey).
 2. Payment provider calls `POST /api/payments/webhook`. The signature `HMAC-SHA256(secret, "<t>.<raw body>")` is checked in constant time, old timestamps (over 5 minutes) are rejected, and the event id is stored as a document `_id`, so a replayed event is ignored. The order is marked paid.
 3. Restaurant: PLACED -> ACCEPTED (only if paid) -> READY. On READY the order id is pushed to `dispatch:queue`. Dispatch never runs inside the HTTP request.
-4. `DispatchWorker.tick()` pops an order every second, reads the restaurant's location, and runs a Redis GEOSEARCH for riders within 5 km, nearest first (up to 50).
+4. `DispatchWorker.tick()` pops up to 20 orders every second, reads the restaurant's location, and runs a Redis GEOSEARCH for riders within 5 km, nearest first (up to 50).
 5. It skips riders that are offline (no ping for 60 s), already offered this order, missing, or full. The first rider left gets an Offer that expires in 30 s. If nobody fits, the order goes back to the queue.
 6. Rider: `GET /offers`, then `POST /offers/{id}/accept`.
 7. `expireOffers()` runs every second: a PENDING offer past its time becomes EXPIRED and the order is requeued for the next rider.
