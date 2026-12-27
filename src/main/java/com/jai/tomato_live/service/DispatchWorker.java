@@ -5,13 +5,19 @@ import com.jai.tomato_live.repository.OfferRepository;
 import com.jai.tomato_live.repository.OrderRepository;
 import com.jai.tomato_live.repository.RestaurantRepository;
 import com.jai.tomato_live.repository.RiderRepository;
+import com.mongodb.client.result.UpdateResult;
 import org.springframework.data.geo.*;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.domain.geo.GeoReference;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.data.redis.connection.RedisGeoCommands;
 
+import java.util.List;
 import java.util.Optional;
 
 @Component
@@ -22,14 +28,17 @@ public class DispatchWorker {
     private final RiderService riderService;
     private final RiderRepository riderRepository;
     private final OfferRepository offerRepository;
+    private final MongoTemplate mongoTemplate;
 
-    public DispatchWorker(OrderRepository orderRepository, StringRedisTemplate stringRedisTemplate, RestaurantRepository restaurantRepository , RiderService riderService, RiderRepository riderRepository, OfferRepository offerRepository) {
+
+    public DispatchWorker(OrderRepository orderRepository, StringRedisTemplate stringRedisTemplate, RestaurantRepository restaurantRepository , RiderService riderService, RiderRepository riderRepository, OfferRepository offerRepository, MongoTemplate mongoTemplate) {
         this.orderRepository = orderRepository;
         this.stringRedisTemplate = stringRedisTemplate;
         this.restaurantRepository = restaurantRepository;
         this.riderService = riderService;
         this.riderRepository = riderRepository;
         this.offerRepository = offerRepository;
+        this.mongoTemplate = mongoTemplate;
     }
 
     @Scheduled(fixedDelay = 1000)
@@ -77,5 +86,21 @@ public class DispatchWorker {
         }
         Offer offer = new Offer(orderId , chosen.getId() , (System.currentTimeMillis()+30_000));
         offerRepository.save(offer);
+    }
+
+    @Scheduled(fixedDelay = 1000)
+    public void expireOffers(){
+        long now = System.currentTimeMillis();
+        List<Offer> old = offerRepository.findByStatusAndExpiresAtLessThan(OfferStatus.PENDING , now);
+        for (Offer offer : old){
+            Query query = new Query(Criteria.where("_id").is(offer.getId())
+                    .and("status").is(OfferStatus.PENDING)
+            );
+            Update update = new Update().set("status" , OfferStatus.EXPIRED);
+            UpdateResult updateResult = mongoTemplate.updateFirst(query , update , Offer.class);
+            if(updateResult.getModifiedCount()==1){
+                stringRedisTemplate.opsForList().leftPush("dispatch:queue" , offer.getOrderId());
+            }
+        }
     }
 }
