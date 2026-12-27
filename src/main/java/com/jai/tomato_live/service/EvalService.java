@@ -32,7 +32,7 @@ public class EvalService {
     }
 
     public EvalActorsResponse createActors(EvalActorsRequest request){
-
+        String ecoded = passwordEncoder.encode(UUID.randomUUID().toString());
     }
 
     private User createUser(Role role , String encodedPassword){
