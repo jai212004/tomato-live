@@ -8,14 +8,25 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+import com.jai.tomato_live.service.TrackingService;
+import org.springframework.http.MediaType;
 
 @RestController
 @RequestMapping("/api/orders")
 public class OrderController {
     private final OrderService orderService;
+    private final TrackingService trackingService;
 
-    public OrderController(OrderService orderService) {
+    public OrderController(OrderService orderService, TrackingService trackingService) {
         this.orderService = orderService;
+        this.trackingService = trackingService;
+    }
+
+    // Live tracking over Server-Sent Events: status, rider position and ETA
+    @GetMapping(value = "/{id}/track", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter track(@PathVariable String id){
+        return trackingService.subscribe(id);
     }
 
     @PostMapping

@@ -20,6 +20,16 @@ O=$(curl -s -X POST "$B/api/orders" -H "$H" -H "Authorization: Bearer $CT" \
 OID=$(echo "$O" | j "d['id']")
 echo "   order $OID"
 
+echo "2b) payment webhook (signed), then a replay of the same event"
+SECRET=${PAYMENT_WEBHOOK_SECRET:-dev-webhook-secret}
+BODY="{\"id\":\"evt-$(date +%s)\",\"type\":\"payment.succeeded\",\"data\":{\"order_id\":\"$OID\",\"amount\":250}}"
+T=$(date +%s)
+SIG=$(printf '%s' "$T.$BODY" | openssl dgst -sha256 -hmac "$SECRET" | sed 's/^.*= //')
+for N in first replay; do
+  curl -s -w "   $N -> %{http_code}\n" -X POST "$B/api/payments/webhook" -H "$H" -H "X-Signature: t=$T,v1=$SIG" -d "$BODY"
+done
+curl -s -o /dev/null -w "   forged -> %{http_code} (should be 401)\n" -X POST "$B/api/payments/webhook" -H "$H" -H "X-Signature: t=$T,v1=deadbeef" -d "$BODY"
+
 echo "3) restaurant: ACCEPTED, READY"
 for S in ACCEPTED READY; do
   curl -s -o /dev/null -w "   $S -> %{http_code}\n" -X POST "$B/api/orders/$OID/status" \
@@ -36,5 +46,14 @@ echo "5) rider accepts"
 curl -s -o /dev/null -w "   accept -> %{http_code}\n" -X POST \
   "$B/api/riders/$RID/offers/$OFID/accept" -H "Authorization: Bearer $RT"
 
-echo "6) order now"
+echo "6) live tracking: open the stream, rider sends a ping"
+curl -sN "$B/api/orders/$OID/track" -H "Authorization: Bearer $CT" > /tmp/tl-track.txt &
+CURL_PID=$!
+sleep 2
+curl -s -o /dev/null -X POST "$B/api/riders/$RID/location" -H "$H" -H "Authorization: Bearer $RT" -d '{"lat":19.075,"lng":72.875}'
+sleep 2
+kill $CURL_PID 2>/dev/null
+sed 's/^/   /' /tmp/tl-track.txt
+
+echo "7) order now"
 curl -s "$B/api/orders/$OID" -H "Authorization: Bearer $CT"; echo

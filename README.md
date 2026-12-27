@@ -1,48 +1,89 @@
-# azure--pod--foundry
+# Tomato Live: order dispatch backend
 
-A pod in an AKS cluster (India South Central) calls an Azure AI Foundry Whisper model (UAE North) over a **private endpoint**. Foundry's public access is disabled, so it can only be reached from inside the cluster's network.
+Spring Boot backend that takes food orders, matches each ready order to the nearest free rider within seconds, and makes sure no order goes to two riders and no rider goes over capacity.
 
-![Architecture](docs/aks-foundry-private-link.png)
+**Live link:** https://tomato-live-a7zh.onrender.com
+(free Render instance: the first request after 15 idle minutes can take up to a minute while it wakes up)
 
-## Resources
+## Tech stack
+- Java 21, Spring Boot 4.2.1 (Web MVC, Security, Validation, Data MongoDB, Data Redis)
+- MongoDB Atlas: users, riders, restaurants, orders, offers
+- Upstash Redis: rider locations (GEO), last-seen times, dispatch queue
+- JWT auth (jjwt 0.13.0), roles CUSTOMER, RESTAURANT, RIDER, ADMIN
+- Docker, deployed on Render
 
-| Resource | Name | Region | Purpose |
-|---|---|---|---|
-| Resource group | rg-azure-practice | India South Central | Holds everything for this exercise |
-| AKS cluster | aks-azure-practice | India South Central | Free tier, 1 node (Standard_A2_v2), Azure CNI Overlay |
-| Virtual network | aks-vnet-13191904 (10.224.0.0/16), subnet aks-subnet | India South Central | Created by AKS; the node and the private endpoint sit here |
-| Private endpoint | pe-foundry-practice | India South Central | Private IPs 10.224.0.5 / .6 / .7 that lead into Foundry |
-| Private DNS zones | privatelink.cognitiveservices.azure.com, privatelink.openai.azure.com, privatelink.services.ai.azure.com | Global | Inside the VNet, map Foundry's names to the private IPs |
-| Azure AI Foundry | foundry-jai-practice | UAE North | Whisper deployment (Standard, 3 RPM); public network access **Disabled** |
+## Setup (local)
+1. Java 21 and Maven (or use the included `./mvnw`).
+2. Copy `.env.example` and fill in your own values. Set them as environment variables (IntelliJ run configuration, or `export` in a terminal).
+3. Run:
+   ```
+   ./mvnw spring-boot:run
+   ```
+4. The API runs on `http://localhost:8080`.
 
-## How it works
-
-1. A pod calls Foundry by its normal name, `foundry-jai-practice.cognitiveservices.azure.com`.
-2. Inside the VNet, the private DNS zone answers with `10.224.0.5`, the private endpoint's IP.
-3. The request goes through the private endpoint to Foundry over Microsoft's network, not the public internet.
-4. From outside the VNet, the name resolves to Foundry's public address, which refuses the request because public access is disabled.
-
-The app code does not change: it uses the same Foundry URL either way.
-
-## Test
-
-Same key, same request, from two places:
-
-| From | Result |
+## Environment variables
+| Name | What it is |
 |---|---|
-| Cloud Shell (outside the VNet) | `403` "Public access is disabled. Please configure private endpoint." |
-| A pod in AKS (inside the VNet) | `200` and the list of models |
+| `MONGODB_URI` | MongoDB connection string (database `tomato_live`) |
+| `REDIS_URL` | Redis connection URL (`rediss://...`) |
+| `JWT_SECRET` | Base64 secret for signing JWTs (at least 256 bits) |
+| `EVAL_ENABLED` | `true` turns on the test hook `POST /api/eval/actors`. Defaults to `false`. |
+| `PAYMENT_WEBHOOK_SECRET` | Shared secret for the payment webhook signature |
+| `PAYMENT_REQUIRED` | `true` (default): a restaurant can accept an order only after `payment.succeeded` arrived |
 
-Step-by-step commands: [docs/test-commands.md](docs/test-commands.md)
+## Test logins
+No fixed accounts are needed. Call the eval hook (it is on in the live deployment):
+```
+POST /api/eval/actors
+{"riders": 2, "restaurants": 1, "customers": 1, "near": {"lat": 28.6, "lng": 77.2}, "rider_capacity": 2}
+```
+It returns an id and a ready JWT for each rider, restaurant and customer. Send the token as `Authorization: Bearer <token>`.
 
-## What I learned
+You can also sign up with `POST /api/auth/signup` (`{"name","email","password","role"}`) and log in with `POST /api/auth/login`.
 
-- A private endpoint must be in the same region as its VNet, but can lead to a resource in another region.
-- Creating the endpoint builds the private road; disabling public access is what locks the public one.
-- Private DNS zones make the normal name resolve to a private IP, but only inside the VNet.
-- Foundry checks the key first (no key = `401`), then the network (wrong place = `403`).
-- Azure for Students limits regions and model quota; Whisper was the model with quota in UAE North.
+## API
+| Method | Path | Who | What |
+|---|---|---|---|
+| POST | `/api/auth/signup` | anyone | create a user (201) |
+| POST | `/api/auth/login` | anyone | get a JWT |
+| POST | `/api/eval/actors` | test hook | create riders, restaurants, customers with tokens (201, 404 when disabled) |
+| POST | `/api/orders` | customer | place an order, header `Idempotency-Key` required (201) |
+| GET | `/api/orders/{id}` | logged in | get an order (`id`, `status`, `total`, `riderId`, ...) |
+| POST | `/api/orders/{id}/status` | by role | move the order through the state machine |
+| GET | `/api/orders/{id}/track` | logged in | live tracking over SSE: event `update` with status, rider position and `eta_seconds` |
+| POST | `/api/payments/webhook` | payment provider | signed webhook, header `X-Signature: t=<unix>,v1=<hex>` |
+| POST | `/api/riders/{id}/location` | that rider | location ping `{"lat","lng"}` (204) |
+| GET | `/api/riders/{id}/offers` | that rider | pending offers `{"offers":[{"offer_id","order_id"}]}` |
+| POST | `/api/riders/{id}/offers/{offerId}/accept` | that rider | accept an offer (204, 409 if expired or taken) |
 
-## Cost notes
+Errors use one format: `{"status": 404, "error": "not found", "message": "..."}`.
 
-The AKS node is billed while it runs: stop the cluster when not in use. The private endpoint has a small hourly charge: delete it when done. Deleting the resource group removes everything.
+## End-to-end test
+```
+./dispatch-test.sh                                        # local
+./dispatch-test.sh https://tomato-live-a7zh.onrender.com  # live
+```
+It runs the whole flow: eval hook, order, signed payment (plus a replay and a forged one), ACCEPTED, READY, offer, accept, a tracking stream with a rider ping, and the final order.
+
+## Feature status
+| Brief part | Status |
+|---|---|
+| M1 auth, roles, validation, one error format | Done |
+| M2 state machine, cancellation rules, idempotent create | Done |
+| M3 rider locations in Redis GEO, offline after 60 s silence | Done |
+| M4 dispatch: nearest available rider, 30 s offer, next rider on timeout, safe under parallel accepts | Done |
+| Eval hook and offers endpoint | Done |
+| Deployment | Done |
+| M5 live tracking over SSE, rider position and ETA | Done (ETA is to the pickup point; customer address is not modelled) |
+| M6 payment webhook: HMAC-SHA256 signature, 5 minute replay window, idempotent by event id, accept only after payment | Done |
+| M7 AI support | Not done |
+| OpenAPI docs at `/docs` | Not done |
+
+Known gaps: the order `total` comes from the client, and the webhook amount is stored but not yet compared with it.
+
+## AI usage log
+- I used Claude (Anthropic) as a tutor through the whole build: it explained concepts (JWT, Spring Security filters, Redis GEO, race conditions, atomic conditional updates), reviewed my pushed code, and pointed out bugs.
+- I wrote the application code myself, step by step, after the explanation of each piece. For a few small pieces on the last day (the eval controller method), Claude gave the code and I typed it in.
+- Bugs Claude helped me find: an old unique index on `idempotencyKey` left in Atlas (caused a 500), the GEO search `limit(10)` missing online riders when many stale riders sat at one spot (raised to 50), and typos in the eval hook record and property name.
+- Generated by Claude and reviewed by me: the `Dockerfile`, `dispatch-test.sh`, the live tracking (`TrackingService`, track endpoint) and payment webhook (`PaymentService`, `PaymentController`, `PaymentEvent`) code written on the last evening, and the first draft of this README and `ARCHITECTURE.md`.
+- The dispatch design (conditional updates with manual rollback) came from discussing options with Claude; I raised the transactions alternative myself and we kept conditional updates for simplicity.

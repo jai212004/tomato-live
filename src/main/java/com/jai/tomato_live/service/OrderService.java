@@ -7,6 +7,7 @@ import com.jai.tomato_live.repository.OrderRepository;
 import com.jai.tomato_live.repository.RestaurantRepository;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.util.NoSuchElementException;
@@ -17,11 +18,16 @@ public class OrderService {
     private final OrderRepository orderRepository;
     private final RestaurantRepository restaurantRepository;
     private final StringRedisTemplate redis;
+    private final TrackingService trackingService;
+    private final boolean paymentRequired;
 
-    public OrderService(OrderRepository orderRepository, RestaurantRepository restaurantRepository, StringRedisTemplate redis) {
+    public OrderService(OrderRepository orderRepository, RestaurantRepository restaurantRepository, StringRedisTemplate redis,
+                        TrackingService trackingService, @Value("${payment.required}") boolean paymentRequired) {
         this.orderRepository = orderRepository;
         this.restaurantRepository = restaurantRepository;
         this.redis = redis;
+        this.trackingService = trackingService;
+        this.paymentRequired = paymentRequired;
     }
     public Order create(CreateOrderRequest request , String customerId , String idempotencyKey , String role){
         if(!role.equals("ROLE_CUSTOMER")){
@@ -49,11 +55,15 @@ public class OrderService {
             throw new IllegalStateException("cannot move from " +
                     order.getStatus() + " to " + next);
         }
+        if(next == OrderStatus.ACCEPTED && paymentRequired && !order.isPaid()){
+            throw new IllegalStateException("order is not paid yet");
+        }
         order.setStatus(next);
         Order saved = orderRepository.save(order);
         if(next == OrderStatus.READY){
             redis.opsForList().leftPush("dispatch:queue" , order.getId());
         }
+        trackingService.onStatusChange(saved);
         return saved;
     }
     private void checkRole(String role , Order order , OrderStatus next) {

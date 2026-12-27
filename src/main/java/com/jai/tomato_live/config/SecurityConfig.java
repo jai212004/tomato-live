@@ -1,6 +1,7 @@
 package com.jai.tomato_live.config;
 
 import com.jai.tomato_live.security.JwtFilter;
+import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -20,7 +21,8 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http , JwtFilter jwtFilter) throws Exception{
         http.csrf(csrf -> csrf.disable())
-                .authorizeHttpRequests(auth -> auth.requestMatchers("/api/auth/**" , "/error" , "/api/eval/**").permitAll()
+                .authorizeHttpRequests(auth -> auth.dispatcherTypeMatchers(DispatcherType.ASYNC , DispatcherType.ERROR).permitAll()
+                        .requestMatchers("/api/auth/**" , "/error" , "/api/eval/**" , "/api/payments/webhook").permitAll()
                         .anyRequest().authenticated()
                 ).addFilterBefore(jwtFilter , UsernamePasswordAuthenticationFilter.class);
         return http.build();

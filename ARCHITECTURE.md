@@ -29,11 +29,14 @@
 
 ## Flow of one order
 1. Customer: `POST /api/orders` with `Idempotency-Key`. Same key from the same customer returns the same order (unique compound index on customerId + idempotencyKey).
-2. Restaurant: PLACED -> ACCEPTED -> READY. On READY the order id is pushed to `dispatch:queue`. Dispatch never runs inside the HTTP request.
-3. `DispatchWorker.tick()` pops an order every second, reads the restaurant's location, and runs a Redis GEOSEARCH for riders within 5 km, nearest first (up to 50).
-4. It skips riders that are offline (no ping for 60 s), already offered this order, missing, or full. The first rider left gets an Offer that expires in 30 s. If nobody fits, the order goes back to the queue.
-5. Rider: `GET /offers`, then `POST /offers/{id}/accept`.
-6. `expireOffers()` runs every second: a PENDING offer past its time becomes EXPIRED and the order is requeued for the next rider.
+2. Payment provider calls `POST /api/payments/webhook`. The signature `HMAC-SHA256(secret, "<t>.<raw body>")` is checked in constant time, old timestamps (over 5 minutes) are rejected, and the event id is stored as a document `_id`, so a replayed event is ignored. The order is marked paid.
+3. Restaurant: PLACED -> ACCEPTED (only if paid) -> READY. On READY the order id is pushed to `dispatch:queue`. Dispatch never runs inside the HTTP request.
+4. `DispatchWorker.tick()` pops an order every second, reads the restaurant's location, and runs a Redis GEOSEARCH for riders within 5 km, nearest first (up to 50).
+5. It skips riders that are offline (no ping for 60 s), already offered this order, missing, or full. The first rider left gets an Offer that expires in 30 s. If nobody fits, the order goes back to the queue.
+6. Rider: `GET /offers`, then `POST /offers/{id}/accept`.
+7. `expireOffers()` runs every second: a PENDING offer past its time becomes EXPIRED and the order is requeued for the next rider.
+
+8. Tracking: `GET /api/orders/{id}/track` opens an SSE stream. Every status change and every location ping of the order's rider pushes an `update` event with the rider position and an ETA to pickup (distance / 20 km/h).
 
 ## Data model
 - **User:** id, name, email (unique), password (BCrypt), role
@@ -41,6 +44,8 @@
 - **Restaurant:** id (same as the User id), name, lat, lng
 - **Order:** id, customerId, restaurantId, riderId, status, total, idempotencyKey. Unique index (customerId, idempotencyKey).
 - **Offer:** id, orderId, riderId, status (PENDING, ACCEPTED, EXPIRED), expiresAt
+- **PaymentEvent:** id (the webhook event id), orderId, amount, receivedAt
+- **Order** also has `paid`
 - **Redis:** `riders:geo` GEO set of rider positions; `rider:lastseen:{id}` timestamp; `dispatch:queue` list of order ids
 
 ## How double assignment is prevented
@@ -56,4 +61,5 @@ So two riders can race for one order, but only one update can win. The timeout u
 - **Redis GEO for locations.** Pings every 5 s from many riders are cheap writes in memory, and GEOSEARCH answers "who is near" fast. Offline is decided by a last-seen key, not by removing the rider from the map.
 - **Polling worker with a Redis list.** Simple and keeps dispatch out of HTTP requests. With several app instances, a blocking pop or a stream with consumer groups would be the next step.
 - **One deployable with clear modules**, as the brief allows, to keep deployment simple.
-- **Not built yet:** SSE tracking with ETA, signed payment webhook, AI support, OpenAPI docs.
+- **SSE, not WebSocket, for tracking:** updates only flow server to client, and SSE works over plain HTTP. Open connections live in memory, so with several instances a Redis pub/sub fan-out would be needed.
+- **Not built yet:** AI support, OpenAPI docs.

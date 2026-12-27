@@ -16,6 +16,7 @@ public class Order {
     private OrderStatus status;
     private double total;
     private String idempotencyKey;
+    private boolean paid;
 
     public Order(String restaurantId , double total , String customerId , String idempotencyKey) {
         this.restaurantId = restaurantId;
@@ -55,6 +56,14 @@ public class Order {
 
     public void setStatus(OrderStatus status) {
         this.status = status;
+    }
+
+    public boolean isPaid() {
+        return paid;
+    }
+
+    public void setPaid(boolean paid) {
+        this.paid = paid;
     }
 
     public void setRiderId(String riderId) {

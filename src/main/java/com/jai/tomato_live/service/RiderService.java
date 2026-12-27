@@ -9,14 +9,17 @@ import java.sql.Time;
 @Service
 public class RiderService {
     private final StringRedisTemplate redis;
+    private final TrackingService trackingService;
 
-    public RiderService(StringRedisTemplate redis) {
+    public RiderService(StringRedisTemplate redis, TrackingService trackingService) {
         this.redis = redis;
+        this.trackingService = trackingService;
     }
 
     public void updateLocation(String riderId , double lat , double lng){
         redis.opsForGeo().add("riders:geo" , new Point(lng , lat) , riderId);
         redis.opsForValue().set("rider:lastseen:" + riderId , String.valueOf(System.currentTimeMillis()));
+        trackingService.onRiderLocation(riderId , lat , lng);
     }
 
     public boolean isOnline(String riderid){
