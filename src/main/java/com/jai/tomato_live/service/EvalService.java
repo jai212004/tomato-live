@@ -1,11 +1,15 @@
 package com.jai.tomato_live.service;
 
+import com.jai.tomato_live.model.Role;
+import com.jai.tomato_live.model.User;
 import com.jai.tomato_live.repository.RestaurantRepository;
 import com.jai.tomato_live.repository.RiderRepository;
 import com.jai.tomato_live.repository.UserRepository;
 import com.jai.tomato_live.security.JwtService;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+
+import java.util.UUID;
 
 @Service
 public class EvalService {
@@ -23,5 +27,10 @@ public class EvalService {
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.riderService = riderService;
+    }
+
+    private User createUser(Role role){
+        String email = role.name().toLowerCase() + "-" + UUID.randomUUID() + "@eval.test";
+        return userRepository.save(new User("Eval user" , email , passwordEncoder.encode("eval@12398") , role));
     }
 }
