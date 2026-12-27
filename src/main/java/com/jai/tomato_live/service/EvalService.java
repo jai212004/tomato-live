@@ -1,5 +1,7 @@
 package com.jai.tomato_live.service;
 
+import com.jai.tomato_live.dto.EvalActorsRequest;
+import com.jai.tomato_live.dto.EvalActorsResponse;
 import com.jai.tomato_live.model.Role;
 import com.jai.tomato_live.model.User;
 import com.jai.tomato_live.repository.RestaurantRepository;
@@ -29,8 +31,13 @@ public class EvalService {
         this.riderService = riderService;
     }
 
-    private User createUser(Role role){
+    public EvalActorsResponse createActors(EvalActorsRequest request){
+
+    }
+
+    private User createUser(Role role , String encodedPassword){
         String email = role.name().toLowerCase() + "-" + UUID.randomUUID() + "@eval.test";
-        return userRepository.save(new User("Eval user" , email , passwordEncoder.encode("eval@12398") , role));
+        User user = new User("Eval " + role , email , encodedPassword , role);
+        return userRepository.save(user);
     }
 }
