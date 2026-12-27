@@ -60,7 +60,7 @@ public class EvalService {
         for (int i = 0 ; i < request.restaurants() ; i++){
             User user = createUser(Role.RESTAURANT , encoded);
             restaurants.add(new ActorToken(user.getId(), jwtService.generateToken(user)));
-            restaurantRepository.save(new Restaurant(user.getId() , "Eval restaurant" , request.near().lat() , request.near().lng()))
+            restaurantRepository.save(new Restaurant(user.getId() , "Eval restaurant" , request.near().lat() , request.near().lng()));
         }
         return new EvalActorsResponse(riders , restaurants , customers);
     }
