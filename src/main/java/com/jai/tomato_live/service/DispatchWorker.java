@@ -70,6 +70,9 @@ public class DispatchWorker {
             if(!riderService.isOnline(riderId)){
                 continue;
             }
+            if(offerRepository.existsByOrderIdAndRiderId(orderId , riderId)){
+                continue;
+            }
             Rider rider = riderRepository.findById(riderId).orElse(null);
             if(rider==null){
                 continue;
