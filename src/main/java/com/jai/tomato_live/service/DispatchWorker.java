@@ -62,7 +62,7 @@ public class DispatchWorker {
                 GeoReference.fromCoordinate(restaurant.getLng() , restaurant.getLat()),
                 new Distance(5 , Metrics.KILOMETERS),
 
-                RedisGeoCommands.GeoSearchCommandArgs.newGeoSearchArgs().sortAscending().limit(10)
+                RedisGeoCommands.GeoSearchCommandArgs.newGeoSearchArgs().sortAscending().limit(50)
         );
         Rider chosen = null;
         for (GeoResult<RedisGeoCommands.GeoLocation<String>> result : nearby){
