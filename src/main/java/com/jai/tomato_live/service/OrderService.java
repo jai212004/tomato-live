@@ -3,8 +3,13 @@ package com.jai.tomato_live.service;
 import com.jai.tomato_live.dto.CreateOrderRequest;
 import com.jai.tomato_live.model.Order;
 import com.jai.tomato_live.model.OrderStatus;
+import com.jai.tomato_live.model.Rider;
 import com.jai.tomato_live.repository.OrderRepository;
 import com.jai.tomato_live.repository.RestaurantRepository;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.beans.factory.annotation.Value;
@@ -20,14 +25,17 @@ public class OrderService {
     private final StringRedisTemplate redis;
     private final TrackingService trackingService;
     private final boolean paymentRequired;
+    private final MongoTemplate mongoTemplate;
 
     public OrderService(OrderRepository orderRepository, RestaurantRepository restaurantRepository, StringRedisTemplate redis,
-                        TrackingService trackingService, @Value("${payment.required}") boolean paymentRequired) {
+                        TrackingService trackingService, @Value("${payment.required}") boolean paymentRequired,
+                        MongoTemplate mongoTemplate) {
         this.orderRepository = orderRepository;
         this.restaurantRepository = restaurantRepository;
         this.redis = redis;
         this.trackingService = trackingService;
         this.paymentRequired = paymentRequired;
+        this.mongoTemplate = mongoTemplate;
     }
     public Order create(CreateOrderRequest request , String customerId , String idempotencyKey , String role){
         if(!role.equals("ROLE_CUSTOMER")){
@@ -62,6 +70,11 @@ public class OrderService {
         Order saved = orderRepository.save(order);
         if(next == OrderStatus.READY){
             redis.opsForList().leftPush("dispatch:queue" , order.getId());
+        }
+        if((next == OrderStatus.DELIVERED || next == OrderStatus.CANCELLED) && saved.getRiderId() != null){
+            mongoTemplate.updateFirst(
+                    Query.query(Criteria.where("_id").is(saved.getRiderId()).and("activeOrders").gt(0)),
+                    new Update().inc("activeOrders" , -1), Rider.class);
         }
         trackingService.onStatusChange(saved);
         return saved;

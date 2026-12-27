@@ -43,19 +43,27 @@ public class DispatchWorker {
 
     @Scheduled(fixedDelay = 1000)
     public void tick(){
+        for(int i = 0 ; i < 20 ; i++){
+            if(!dispatchOne()){
+                break;
+            }
+        }
+    }
+
+    private boolean dispatchOne(){
         String orderId = stringRedisTemplate.opsForList().rightPop("dispatch:queue");
         if(orderId==null){
-            return;
+            return false;
         }
         Optional<Order> found = orderRepository.findById(orderId);
         if(found.isEmpty() || found.get().getStatus()!= OrderStatus.READY){
-            return;
+            return true;
         }
         Order order = found.get();
 //        System.out.println("dispatching " + order.getId());
         Restaurant restaurant = restaurantRepository.findById(order.getRestaurantId()).orElse(null);
         if (restaurant == null){
-            return;
+            return true;
         }
         GeoResults<RedisGeoCommands.GeoLocation<String>> nearby = stringRedisTemplate.opsForGeo().search(
                 "riders:geo",
@@ -85,10 +93,11 @@ public class DispatchWorker {
         }
         if(chosen==null){
             stringRedisTemplate.opsForList().leftPush("dispatch:queue" , orderId);
-            return;
+            return false;
         }
         Offer offer = new Offer(orderId , chosen.getId() , (System.currentTimeMillis()+30_000));
         offerRepository.save(offer);
+        return true;
     }
 
     @Scheduled(fixedDelay = 1000)
